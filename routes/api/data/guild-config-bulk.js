@@ -1,5 +1,7 @@
 const db = require("../../../db");
 const { requireGuildAccess } = require("../../../lib/guildGuard");
+const altGuard = require("../../../lib/altGuard");
+const { DEFAULT_PANEL } = require("../../../lib/verifyPanel");
 
 module.exports = {
 	path: "/api/data/guild-config-bulk",
@@ -107,12 +109,56 @@ module.exports = {
 			}),
 		);
 
+		// Fetched separately so an older generated client (without the
+		// roleOverrides relation) cannot blank out the whole automod config.
+		await safeQuery("automodRoleOverrides", () =>
+			db.prisma.automodRoleOverride.findMany({ where: { configId: guildId } }),
+		);
+		if (config.automodConfig) {
+			config.automodConfig.roleOverrides = config.automodRoleOverrides || [];
+		}
+		delete config.automodRoleOverrides;
+
+		await safeQuery("inactivityConfig", () =>
+			db.prisma.automodInactivityConfig.findUnique({
+				where: { guildId },
+				include: { exemptions: true },
+			}),
+		);
+
+		await safeQuery("inactivityScans", () =>
+			db.prisma.inactivityScan.findMany({
+				where: { guildId },
+				orderBy: { startedAt: "desc" },
+				take: 20,
+			}),
+		);
+
+		await safeQuery("logConfig", () =>
+			db.prisma.guildLogConfig.findUnique({
+				where: { guildId },
+				include: { destinations: { orderBy: { position: "asc" } } },
+			}),
+		);
+
+		await safeQuery("stickyMessages", () =>
+			db.prisma.stickyMessage.findMany({ where: { guildId } }),
+		);
+
 		await safeQuery("ticketPanels", () =>
 			db.prisma.ticketPanel.findMany({ where: { guildId }, include: { options: true } }),
 		);
 
 		await safeQuery("inviteConfig", () =>
 			db.prisma.guildInviteConfig.findUnique({ where: { guildId } }),
+		);
+
+		await safeQuery("welcomeConfig", () =>
+			db.prisma.guildWelcomeConfig.findUnique({ where: { guildId } }),
+		);
+
+		await safeQuery("goodbyeConfig", () =>
+			db.prisma.guildGoodbyeConfig.findUnique({ where: { guildId } }),
 		);
 
 		await safeQuery("boostConfig", () =>
@@ -139,6 +185,68 @@ module.exports = {
 			db.prisma.warnPunishment.findMany({ where: { guildId } }),
 		);
 
-		return res.json({ ok: true, config });
+		await safeQuery("honeypotChannels", () =>
+			db.prisma.honeypotChannel.findMany({
+				where: { guildId },
+				orderBy: { createdAt: "asc" },
+			}),
+		);
+
+		await safeQuery("honeypotExemptions", () =>
+			db.prisma.honeypotExemption.findMany({ where: { guildId } }),
+		);
+
+		await safeQuery("altGuardConfig", () =>
+			db.prisma.altGuardConfig.findUnique({
+				where: { guildId },
+				include: { exemptions: true },
+			}),
+		);
+
+		await safeQuery("altFlags", () =>
+			db.prisma.altFlag.findMany({
+				where: { guildId },
+				orderBy: { createdAt: "desc" },
+				take: 50,
+			}),
+		);
+
+		await safeQuery("altDetectionConfig", () =>
+			db.prisma.altDetectionConfig.findUnique({
+				where: { guildId },
+				include: {
+					rules: { orderBy: { minConfidence: "asc" } },
+					exemptions: true,
+				},
+			}),
+		);
+
+		await safeQuery("altDetections", () =>
+			db.prisma.altDetection.findMany({
+				where: { guildId },
+				orderBy: { createdAt: "desc" },
+				take: 25,
+			}),
+		);
+
+		await safeQuery("altBans", () =>
+			db.prisma.altBan.findMany({
+				where: { guildId, active: true },
+				orderBy: { bannedAt: "desc" },
+				take: 25,
+			}),
+		);
+
+		return res.json({
+			ok: true,
+			config,
+			altGuardDefaults: {
+				verifyPanelMessage: DEFAULT_PANEL,
+				verifyButtonLabel: "Verify",
+				verifyDmMessage: altGuard.DEFAULT_MESSAGES.verifyDmMessage,
+				altNotifyMessage: altGuard.DEFAULT_MESSAGES.altNotifyMessage,
+				vpnNotifyMessage: altGuard.DEFAULT_MESSAGES.vpnNotifyMessage,
+			},
+		});
 	},
 };

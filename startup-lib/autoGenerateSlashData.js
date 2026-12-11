@@ -22,6 +22,9 @@ const {
 	SlashCommandChannelOption,
 	SlashCommandRoleOption,
 	SlashCommandNumberOption,
+	SlashCommandAttachmentOption,
+	ApplicationIntegrationType,
+	InteractionContextType,
 } = require("discord.js");
 
 // ─────────────────────────────────────────────────
@@ -50,7 +53,8 @@ function getDirectChildren(cmd) {
  * Check if a command should be exposed as a slash command.
  */
 function isSlashEligible(cmd) {
-	if (cmd.name === "action") return false; // split into /action1–6 manually due to 25-subcommand limit
+	if (cmd.slash === false) return false;
+	if (cmd.category?.name === "Actions") return false; // served by the staged /action groups
 	return true;
 }
 
@@ -70,6 +74,7 @@ function _getAddMethod(type) {
 		7: "addChannelOption",
 		8: "addRoleOption",
 		10: "addNumberOption",
+		11: "addAttachmentOption",
 	};
 	return map[type] || "addStringOption";
 }
@@ -87,6 +92,7 @@ function _makeOptionBuilder(opt) {
 		case 7: b = new SlashCommandChannelOption(); break;
 		case 8: b = new SlashCommandRoleOption(); break;
 		case 10: b = new SlashCommandNumberOption(); break;
+		case 11: b = new SlashCommandAttachmentOption(); break;
 		default: b = new SlashCommandStringOption(); break;
 	}
 
@@ -137,12 +143,42 @@ function addCommandOptions(builder, cmd) {
 // ─────────────────────────────────────────────────
 
 /**
+ * Resolve where a command can be used.
+ * Missing flags default to allowed, matching the text command handler.
+ */
+function getCommandSurfaces(cmd) {
+	const allowGuild = cmd.guildUse !== false;
+	const allowDm = cmd.dmUse !== false;
+	const contexts = [];
+	const integrationTypes = [];
+
+	if (allowGuild) {
+		contexts.push(InteractionContextType.Guild);
+		integrationTypes.push(ApplicationIntegrationType.GuildInstall);
+	}
+
+	if (allowDm) {
+		contexts.push(
+			InteractionContextType.BotDM,
+			InteractionContextType.PrivateChannel,
+		);
+		integrationTypes.push(ApplicationIntegrationType.UserInstall);
+	}
+
+	return { contexts, integrationTypes };
+}
+
+/**
  * Recursively build a SlashCommandBuilder from a top-level text command.
  */
 function buildTopLevelCommand(cmd) {
 	const builder = new SlashCommandBuilder()
 		.setName(cmd.name)
 		.setDescription(truncateDescription(cmd.description) || "No description");
+
+	const { contexts, integrationTypes } = getCommandSurfaces(cmd);
+	if (contexts.length) builder.setContexts(...contexts);
+	if (integrationTypes.length) builder.setIntegrationTypes(...integrationTypes);
 
 	const children = getDirectChildren(cmd);
 
