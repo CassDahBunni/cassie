@@ -5,6 +5,43 @@ const cors = require("cors");
 const rateLimit = require("express-rate-limit");
 const axios = require("axios");
 const { getLogger } = require("../../lib/logger");
+const { webVisitLogger } = require("../../lib/webVisitLogger");
+const { getSiteStats } = require("../../lib/siteStats");
+const { safeNextPath } = require("../../lib/safeRedirect");
+
+async function closeStaleListener(port, ignoredServer, log) {
+	let closed = 0;
+	for (const handle of process._getActiveHandles()) {
+		if (handle === ignoredServer || !handle?.listening) continue;
+		let address;
+		try {
+			address = handle.address?.();
+		} catch {
+			continue;
+		}
+		if (!address || Number(address.port) !== Number(port)) continue;
+
+		await new Promise((resolve) => {
+			let settled = false;
+			const done = () => {
+				if (settled) return;
+				settled = true;
+				resolve();
+			};
+			try {
+				handle.close(done);
+			} catch {
+				done();
+			}
+			handle.closeAllConnections?.();
+			const timer = setTimeout(done, 3000);
+			timer.unref?.();
+		});
+		closed++;
+		log.warn(`Closed stale listener on port ${port}`);
+	}
+	return closed;
+}
 
 function walk(dir) {
 	const files = fs.readdirSync(dir);
@@ -30,9 +67,21 @@ module.exports = {
 
 	app: null,
 	server: null,
+	visitCleanupTimer: null,
 
 	async execute(client) {
 		const log = getLogger("WebServer");
+
+		if (client.__cassieWebServer && client.__cassieWebServer !== this) {
+			try {
+				await client.__cassieWebServer.cleanup();
+			} catch (err) {
+				log.warn("Failed to clean up previous web server:", err.message);
+			}
+		}
+
+		this.botClient = client;
+		client.__cassieWebServer = this;
 
 		const app = express();
 		this.app = app;
@@ -110,19 +159,31 @@ module.exports = {
 			}),
 		);
 
+		app.get("/health", (req, res) => {
+			res.set("Cache-Control", "no-store");
+			res.json({
+				ok: true,
+				service: "cassie-web",
+				uptime: Math.round(process.uptime()),
+				timestamp: new Date().toISOString(),
+			});
+		});
+
 		// -----------------------------
 		// SESSION MIDDLEWARE (Prisma)
 		// -----------------------------
 		const sessionMiddleware = require("../../dashboard/session");
 		app.use(sessionMiddleware);
+		app.use(webVisitLogger);
 
 		console.log(`${process.env.BASE_URL}/auth/discord/callback`);
 		// CALLBACK → exchange code → session
 
 		// logout (optional but useful)
 		app.get("/logout", (req, res) => {
+			const next = safeNextPath(req.query?.next, "/");
 			req.session.destroy(() => {
-				res.redirect("/");
+				res.redirect(next);
 			});
 		});
 
@@ -130,6 +191,18 @@ module.exports = {
 		// STATIC FILES
 		// -----------------------------
 		app.use(express.static(path.join(process.cwd(), "public")));
+
+		// Hidden reeps easter egg (static files, no tracking)
+		app.get("/reeps-egg.js", (req, res) => {
+			res.type("application/javascript").sendFile(
+				path.join(process.cwd(), "views", "reeps-egg.js"),
+			);
+		});
+		app.get("/reeps-egg.webp", (req, res) => {
+			res.type("image/webp").sendFile(
+				path.join(process.cwd(), "views", "reeps-egg.webp"),
+			);
+		});
 
 		// Serve guild dashboard assets from views/
 		app.use("/guild.css", (req, res) => {
@@ -152,29 +225,66 @@ module.exports = {
 		// BASIC ROUTES
 		// -----------------------------
 		app.get("/", async (req, res) => {
-			const guildCount = client.guilds?.cache?.size ?? "?";
-			const memberCount =
-				client.guilds?.cache?.reduce(
-					(sum, g) => sum + (g.memberCount ?? 0),
-					0,
-				) ?? "?";
-			let cmdCount = 0;
-			let userCount = 0;
-			try {
-				cmdCount = await client.db.stats.getTotalExecutions();
-			} catch {}
-			try {
-				userCount = await client.db.stats.getTotalUsers();
-			} catch {}
+			const stats = await getSiteStats(client);
 			const html = fs
 				.readFileSync(
 					path.join(process.cwd(), "views", "landing.html"),
 					"utf8",
 				)
-				.replace("{{guildCount}}", guildCount.toString())
-				.replace("{{cmdCount}}", cmdCount.toString())
-				.replace("{{userCount}}", userCount.toString())
-				.replace("{{memberCount}}", memberCount.toString());
+				.replace("{{guildCount}}", String(stats.guilds ?? "?"))
+				.replace("{{memberCount}}", String(stats.members ?? "?"))
+				.replace("{{cmdCount}}", String(stats.commands ?? 0))
+				.replace("{{userCount}}", String(stats.users ?? 0))
+				.replace("{{messageCount}}", String(stats.messages ?? 0))
+				.replace("{{visitCount}}", String(stats.visits ?? 0))
+				.replace("{{eventCount}}", String(stats.events ?? 0))
+				.replace("{{channelCount}}", String(stats.channels ?? 0))
+				.replace("{{automodRoleCount}}", String(stats.automodRoles ?? 0))
+				.replace(
+					"{{automodFilterCount}}",
+					String(stats.automodFilters ?? 0),
+				)
+				.replace(
+					"{{moderationCaseCount}}",
+					String(stats.moderationCases ?? 0),
+				)
+				.replace("{{ticketCount}}", String(stats.tickets ?? 0))
+				.replace("{{daysOnline}}", String(stats.daysOnline ?? 0))
+				.replace("{{commandsToday}}", String(stats.commandsToday ?? 0))
+				.replace("{{messagesToday}}", String(stats.messagesToday ?? 0))
+				.replace("{{uniqueMembers}}", String(stats.uniqueMembers ?? 0))
+				.replace(
+					"{{mostUsedCommand}}",
+					String(stats.mostUsedCommand ?? "—"),
+				)
+				.replace(
+					"{{mostPopularFeature}}",
+					String(stats.mostPopularFeature ?? "—"),
+				)
+				.replace("{{gamesPlayed}}", String(stats.gamesPlayed ?? 0))
+				.replace("{{ideasSubmitted}}", String(stats.ideasSubmitted ?? 0))
+				.replace(
+					"{{automodDetections}}",
+					String(stats.automodDetections ?? 0),
+				)
+				.replace(
+					"{{remindersDelivered}}",
+					String(stats.remindersDelivered ?? 0),
+				)
+				.replace("{{peakServers}}", String(stats.peakServers ?? 0))
+				.replace("{{peakMembers}}", String(stats.peakMembers ?? 0))
+				.replace(
+					"{{commandsPerDay}}",
+					String(stats.commandsPerDay ?? 0),
+				)
+				.replace(
+					"{{returningUsers}}",
+					String(stats.returningUsers ?? 0),
+				)
+				.replace(
+					"{{lastRestart}}",
+					String(stats.lastRestart ?? "unknown"),
+				);
 			res.send(html);
 		});
 
@@ -223,20 +333,86 @@ module.exports = {
 		// -----------------------------
 		// START SERVER
 		// -----------------------------
-		this.server = app.listen(3000, () => {
-			log.info("webserver running on 3000");
-		});
+		const listen = async () => {
+			this.server = app.listen(3000);
+			await new Promise((resolve, reject) => {
+				const onListening = () => {
+					this.server.off("error", onError);
+					log.info("webserver running on 3000");
+					resolve();
+				};
+				const onError = (err) => {
+					this.server.off("listening", onListening);
+					reject(err);
+				};
+				this.server.once("listening", onListening);
+				this.server.once("error", onError);
+			});
+			this.server.on("error", (err) => {
+				log.error("Web server error:", err);
+			});
+		};
+
+		try {
+			await listen();
+		} catch (err) {
+			if (err?.code !== "EADDRINUSE") throw err;
+			log.warn("Port 3000 is still in use; closing the stale listener and retrying.");
+			const closed = await closeStaleListener(3000, this.server, log);
+			if (!closed) {
+				log.warn("No stale listener handle was found; retrying once.");
+			}
+			await listen();
+		}
 
 		// Expose client to route handlers via app.locals
 		app.locals.client = client;
 		client.app = app;
+
+		const retentionDays = Math.max(
+			1,
+			Number.parseInt(process.env.WEB_VISIT_RETENTION_DAYS || "30", 10) || 30,
+		);
+		const pruneVisits = async () => {
+			const prisma = client.db?.prisma;
+			if (!prisma?.webVisit) return;
+			try {
+				const cutoff = new Date(
+					Date.now() - retentionDays * 24 * 60 * 60 * 1000,
+				);
+				const result = await prisma.webVisit.deleteMany({
+					where: { createdAt: { lt: cutoff } },
+				});
+				if (result.count > 0) {
+					log.info(
+						`Pruned ${result.count} web visits older than ${retentionDays} days`,
+					);
+				}
+			} catch (err) {
+				log.warn("Failed to prune web visits:", err.message);
+			}
+		};
+		pruneVisits();
+		this.visitCleanupTimer = setInterval(
+			pruneVisits,
+			6 * 60 * 60 * 1000,
+		);
+		this.visitCleanupTimer.unref?.();
 	},
 
 	async cleanup() {
+		if (this.visitCleanupTimer) {
+			clearInterval(this.visitCleanupTimer);
+			this.visitCleanupTimer = null;
+		}
 		if (this.server) {
 			await new Promise((resolve) => this.server.close(resolve));
 		}
 		this.server = null;
 		this.app = null;
+		if (this.botClient?.__cassieWebServer === this) {
+			this.botClient.__cassieWebServer = null;
+		}
+		this.botClient = null;
 	},
 };
