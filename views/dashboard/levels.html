@@ -1,7 +1,10 @@
 <div class="page-header">
   <div class="page-title">Levels</div>
-  <div class="page-desc">Configure XP gains, role rewards, and level up messages.</div>
+  <div class="page-desc">Configure XP gains, role rewards, and level-up announcements.</div>
 </div>
+
+<div id="levels-pending" class="inline-empty">Loading level settings…</div>
+<div id="levels-body" hidden>
 
 <div class="section">
   <div class="section-header">
@@ -29,6 +32,22 @@
           <div class="toggle-desc">Gain XP from voice activity</div>
         </div>
         <div class="toggle" id="toggle-voice-enabled" data-disabled="true" onclick="window._toggleLevel('voiceEnabled', this)"></div>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <div class="toggle-label">Level Up Channel</div>
+          <div class="toggle-desc">Channel for level-up announcements</div>
+        </div>
+        <select class="input" id="level-channel" style="width:280px" onchange="window._saveLevelChannel(this.value)" data-tooltip="Channel that receives level-up announcements; None disables channel announcements.">
+          <option value="">None</option>
+        </select>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <div class="toggle-label">Level Up Message</div>
+          <div class="toggle-desc">Use {user} and {level}; empty resets to default</div>
+        </div>
+        <input type="text" class="input" id="level-message" style="width:360px" maxlength="1000" placeholder="{user} ascended to level {level}!" onchange="window._saveLevelMessage(this.value)" data-tooltip="Template for channel level-up announcements. {user} mentions the member and {level} inserts the new level.">
       </div>
       <div class="toggle-row">
         <div class="toggle-info">
@@ -67,7 +86,7 @@
     <div class="section-title">Role Rewards</div>
   </div>
   <div class="card">
-    <div class="card-body" id="level-role-rewards"></div>
+    <div class="card-body" id="level-role-rewards"><div class="inline-empty">Loading…</div></div>
   </div>
 </div>
 
@@ -76,7 +95,7 @@
     <div class="section-title">XP Multipliers</div>
   </div>
   <div class="card">
-    <div class="card-body" id="level-multipliers"></div>
+    <div class="card-body" id="level-multipliers"><div class="inline-empty">Loading…</div></div>
   </div>
 </div>
 
@@ -85,7 +104,7 @@
     <div class="section-title">Ignored Channels & Roles</div>
   </div>
   <div class="card">
-    <div class="card-body" id="level-ignores"></div>
+    <div class="card-body" id="level-ignores"><div class="inline-empty">Loading…</div></div>
   </div>
 </div>
 
@@ -94,6 +113,8 @@
     <div class="section-title">Milestones</div>
   </div>
   <div class="card">
-    <div class="card-body" id="level-milestones"></div>
+    <div class="card-body" id="level-milestones"><div class="inline-empty">Loading…</div></div>
   </div>
+</div>
+
 </div>
