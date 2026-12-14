@@ -180,17 +180,18 @@ test("caps, links, invites, and keyword filters behave predictably", () => {
 	);
 
 	assert.equal(automod.testLinks("see https://example.com", {}), true);
+	// Allow GIF links is off unless the filter says so. These stay blocked.
 	assert.equal(
 		automod.testLinks("https://tenor.com/view/bunny-hop-gif-12345", {}),
-		false,
+		true,
 	);
 	assert.equal(
 		automod.testLinks("https://media.giphy.com/media/abc/giphy.gif", {}),
-		false,
+		true,
 	);
 	assert.equal(
 		automod.testLinks("https://media.discordapp.net/attachments/1/2/bun.gif?ex=1", {}),
-		false,
+		true,
 	);
 	assert.equal(
 		automod.testLinks("https://cdn.discordapp.com/attachments/1/2/payload.exe", {}),
@@ -389,6 +390,33 @@ test("spam tracker counts messages inside the window and exposes tracked ids", (
 	assert.equal(reset.triggered, false);
 	assert.equal(reset.entry.count, 1);
 	assert.deepEqual(reset.entry.ids, ["m4"]);
+});
+
+test("gif links are blocked until the guild allows them", () => {
+	const off = {};
+	const on = { allowGifs: true };
+	const gifs = [
+		"https://tenor.com/view/bunny-hop-gif-12345",
+		"https://media.giphy.com/media/abc/giphy.gif",
+		"https://klipy.com/gifs/hop",
+		"https://media.discordapp.net/attachments/1/2/bun.gif?ex=1",
+		"https://cdn.discordapp.com/attachments/1/2/bun.gif",
+	];
+	for (const url of gifs) {
+		assert.equal(automod.testLinks(url, off), true, url);
+		assert.equal(automod.testLinks(url, on), false, url);
+		assert.equal(automod.isGifUrl(url), true, url);
+	}
+	assert.equal(automod.testLinks("https://tenor.com/view/a", { allowGifs: false }), true);
+	assert.equal(
+		automod.testLinks("https://cdn.discordapp.com/attachments/1/2/payload.exe", on),
+		true,
+	);
+	assert.equal(automod.testLinks("https://tenor.com.evil.example/x", on), true);
+	assert.equal(
+		automod.testLinks("https://tenor.com/view/a-gif-1 https://example.com", on),
+		true,
+	);
 });
 
 test("links filter accepts per-role extra allowed domains", () => {

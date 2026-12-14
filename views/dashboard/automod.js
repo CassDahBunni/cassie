@@ -95,8 +95,8 @@ export async function init(ctx) {
       summary: 'Blocks links unless their domain is on the allowlist.',
       detects: 'http, https, and www links anywhere in the message.',
       misses: 'Obfuscated links, links inside attachments, and domains that only appear in embeds.',
-      tune: 'Add trusted domains such as youtube.com or your own site. An empty allowlist blocks every link.',
-      example: 'With an empty allowlist, "https://example.com" triggers. Add "example.com" to allow it.'
+      tune: 'Add trusted domains such as youtube.com or your own site. An empty allowlist blocks every link. Allow GIF links is off until you turn it on.',
+      example: 'With an empty allowlist, "https://example.com" and a Tenor link both trigger. Add "example.com" to allow that domain, or turn on Allow GIF links for Tenor, Giphy, Klipy, and Discord CDN gif files.'
     },
     massmention: {
       title: 'Mass mention filter',
@@ -621,7 +621,11 @@ export async function init(ctx) {
     for (const f of active) {
       const info = FILTER_INFO[f.type];
       if (f.type === 'keyword' && !(f.blacklisted || []).length) warnings.push(['', 'The keyword filter is enabled but has no blocked words.']);
-      if (f.type === 'links' && !(f.whitelisted || []).length) warnings.push(['', 'The links filter is enabled with an empty allowlist. Every link will trigger it.']);
+      if (f.type === 'links' && !(f.whitelisted || []).length) {
+        warnings.push(['', f.allowGifs === true
+          ? 'The links filter is enabled with an empty allowlist. Every link except allowed GIF hosts will trigger it.'
+          : 'The links filter is enabled with an empty allowlist. Every link will trigger it.']);
+      }
       if (info && ['caps', 'massmention', 'spam'].includes(f.type) && !f.threshold) warnings.push(['info', `${info.title} is using its default threshold.`]);
     }
 
@@ -798,7 +802,8 @@ export async function init(ctx) {
           ${isReactions ? '<span class="badge badge-yellow">Needs banned reactions</span>' : ''}
           ${isGore ? '<span class="badge badge-yellow">Local AI image scan</span>' : ''}
           ${isAiImage ? '<span class="badge badge-yellow">AI-generation check</span>' : ''}
-          ${isLinks && !(f.whitelisted || []).length ? '<span class="badge badge-yellow">Empty allowlist: all links trigger</span>' : ''}
+          ${isLinks && !(f.whitelisted || []).length ? `<span class="badge badge-yellow">${f.allowGifs === true ? 'Empty allowlist: all links except GIF hosts trigger' : 'Empty allowlist: all links trigger'}</span>` : ''}
+          ${isLinks && f.allowGifs === true ? '<span class="badge badge-green">GIF links allowed</span>' : ''}
         </div>
 
         <div class="automod-filter-grid">
@@ -866,6 +871,13 @@ export async function init(ctx) {
             <div class="automod-field automod-field-wide">
               <label>Allowed domains (comma separated)</label>
               <input class="input" data-filter-white="${esc(f.type)}" value="${esc((f.whitelisted || []).join(', '))}" data-tooltip="Domains that are allowed. Leave empty to block every link.">
+            </div>
+            <div class="automod-field automod-field-wide">
+              <label class="automod-check" style="margin-bottom:0">
+                <input type="checkbox" data-filter-allow-gifs="${esc(f.type)}" ${f.allowGifs === true ? 'checked' : ''}>
+                <span>Allow GIF links</span>
+              </label>
+              <div class="automod-help" style="margin-top:var(--sp-1)">Off by default. When on, Tenor, Giphy, Klipy, and Discord CDN .gif links skip this filter. Other links still follow the allowlist.</div>
             </div>` : ''}
         </div>
 
@@ -1010,6 +1022,11 @@ export async function init(ctx) {
     el.querySelectorAll('[data-filter-default-avatar]').forEach(box => {
       box.onchange = function () {
         filterAction({ action: 'add', type: this.dataset.filterDefaultAvatar, matchDefaultAvatar: this.checked });
+      };
+    });
+    el.querySelectorAll('[data-filter-allow-gifs]').forEach(box => {
+      box.onchange = function () {
+        filterAction({ action: 'add', type: this.dataset.filterAllowGifs, allowGifs: this.checked });
       };
     });
     el.querySelectorAll('[data-filter-role]').forEach(sel => {

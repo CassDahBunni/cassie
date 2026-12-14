@@ -1629,6 +1629,9 @@ model AutomodFilter {
   threshold           Int? // e.g., % caps, count of emojis, channel hops for crosschannel
   window              Int? // crosschannel: seconds between channel hops
   whitelisted         String[] @default([]) // words/URLs exempt
+  // links: Tenor, Giphy, Klipy, and Discord CDN .gif files skip the filter.
+  // Off unless a guild turns it on, so gif links stay blocked like before.
+  allowGifs           Boolean  @default(false)
   blacklisted         String[] @default([]) // additional blocked terms
   protectedRoleIds    String[] @default([]) // mentions: roles that only allowed users/roles may ping
   allowedRoleIds      String[] @default([]) // mentions: roles allowed to ping protected roles

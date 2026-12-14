@@ -777,6 +777,59 @@ test("automod filter API parses a string false for the default-avatar toggle", a
 	assert.equal(captured.create.matchDefaultAvatar, false);
 });
 
+test("automod filter API stores the allow-gif toggle only on the links filter", async () => {
+	let captured;
+	const route = loadRoute("routes/api/data/guild-automod-filters.js", {
+		automodConfig: { upsert: async () => ({}) },
+		automodFilter: {
+			findUnique: async () => ({ id: "filter-1", type: "links", allowGifs: false }),
+			upsert: async (args) => {
+				captured = args;
+				return { id: "filter-1", ...args.update };
+			},
+		},
+	});
+
+	let res = makeRes();
+	await route.handler(
+		makeReq({
+			guildId: "guild-1",
+			action: "add",
+			type: "links",
+			allowGifs: true,
+		}),
+		res,
+	);
+	assert.equal(res.statusCode, 200);
+	assert.equal(captured.update.allowGifs, true);
+
+	res = makeRes();
+	await route.handler(
+		makeReq({
+			guildId: "guild-1",
+			action: "add",
+			type: "links",
+			allowGifs: "false",
+		}),
+		res,
+	);
+	assert.equal(res.statusCode, 200);
+	assert.equal(captured.update.allowGifs, false);
+
+	res = makeRes();
+	await route.handler(
+		makeReq({
+			guildId: "guild-1",
+			action: "add",
+			type: "keyword",
+			allowGifs: true,
+		}),
+		res,
+	);
+	assert.equal(res.statusCode, 400);
+	assert.match(res.body.error, /links filter/);
+});
+
 test("automod filter API stores DM settings", async () => {
 	let captured;
 	const route = loadRoute("routes/api/data/guild-automod-filters.js", {

@@ -106,6 +106,7 @@ module.exports = {
 			deleteMessage,
 			punishmentDuration,
 			matchDefaultAvatar,
+			allowGifs,
 			offenderRoleId,
 			logAttachments,
 			logChannelId,
@@ -230,6 +231,18 @@ module.exports = {
 					matchDefaultAvatar === 0 ||
 					matchDefaultAvatar === "0"
 				);
+			}
+
+			// Only the links filter has this switch. Off unless the dashboard sends true.
+			if (allowGifs !== undefined) {
+				if (filterType !== "links") {
+					return bad(res, "Allow GIF links is only a links filter setting.");
+				}
+				data.allowGifs =
+					allowGifs === true ||
+					allowGifs === "true" ||
+					allowGifs === 1 ||
+					allowGifs === "1";
 			}
 
 			const white = cleanList(whitelisted);
