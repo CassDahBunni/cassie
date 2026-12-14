@@ -1,8 +1,32 @@
 export async function init(ctx) {
-  const { guildId, api, esc, showMsg, toast, confirmAsync } = ctx;
+  const { guildId, api, esc, showMsg, toast, confirmAsync, saveToggle } = ctx;
+
+  function fmtDur(seconds) {
+    const value = Math.max(0, Math.floor(Number(seconds) || 0));
+    if (!value) return '';
+    const units = [['d', 86400], ['h', 3600], ['m', 60], ['s', 1]];
+    const parts = [];
+    let left = value;
+    for (const [label, size] of units) {
+      const amount = Math.floor(left / size);
+      if (amount) { parts.push(`${amount}${label}`); left -= amount * size; }
+    }
+    return parts.join(' ');
+  }
+
+  function revealCounting() {
+    document.getElementById('counting-pending')?.remove();
+    const body = document.getElementById('counting-body');
+    if (body) body.hidden = false;
+  }
 
   const data = await api(`/api/data/guild-counting?guildId=${guildId}`);
-  if (!data.ok) { showMsg('Failed to load counting config.'); return; }
+  if (!data.ok) {
+    const pending = document.getElementById('counting-pending');
+    if (pending) pending.textContent = 'Failed to load counting config.';
+    showMsg('Failed to load counting config.');
+    return;
+  }
 
   const config = data.config;
   const leaderboard = data.leaderboard || [];
@@ -27,7 +51,7 @@ export async function init(ctx) {
     setToggle('counting-showfail', config.showOnFail);
 
     document.getElementById('counting-cooldown').value = config.cooldownMs || 0;
-    document.getElementById('counting-failmsg-delete').value = config.failMsgDeleteSeconds || 0;
+    document.getElementById('counting-failmsg-delete').value = fmtDur(config.failMsgDeleteSeconds);
 
     document.getElementById('stat-current').textContent = config.currentCount;
     document.getElementById('stat-high').textContent = config.highScore;
@@ -82,20 +106,21 @@ export async function init(ctx) {
   }
 
   window._toggleSetting = async function(key, el) {
-    const newVal = el.dataset.disabled === 'true';
-    el.dataset.disabled = String(!newVal);
-    el.classList.toggle('on', newVal);
+    const next = el.dataset.disabled === 'true';
 
-    const res = await api('/api/data/guild-counting-update', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ guildId, config: { [key]: newVal } }),
+    await saveToggle({
+      el,
+      next,
+      request: async () => {
+        const res = await api('/api/data/guild-counting-update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ guildId, config: { [key]: next } }),
+        });
+        if (res.ok && config && res.config) Object.assign(config, res.config);
+        return res.ok;
+      },
     });
-    if (!res.ok) {
-      el.dataset.disabled = String(!newVal);
-      el.classList.toggle('on', !!newVal);
-      toast('Failed to update setting.', 'error');
-    }
   };
 
   window._saveChannel = async function() {
@@ -125,13 +150,13 @@ export async function init(ctx) {
   };
 
   window._saveFailMsgDelete = async function() {
-    const secs = parseInt(document.getElementById('counting-failmsg-delete').value) || 0;
+    const raw = document.getElementById('counting-failmsg-delete').value.trim();
     const res = await api('/api/data/guild-counting-update', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ guildId, config: { failMsgDeleteSeconds: secs } }),
+      body: JSON.stringify({ guildId, config: { failMsgDeleteSeconds: raw === '' ? 0 : raw } }),
     });
-    if (!res.ok) toast('Failed to save setting.', 'error');
+    if (!res.ok) toast(res.error || 'Failed to save setting.', 'error');
   };
 
   window._resetCount = async function() {
@@ -149,4 +174,6 @@ export async function init(ctx) {
       toast('Failed to reset count.', 'error');
     }
   };
+
+  revealCounting();
 }

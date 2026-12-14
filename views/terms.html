@@ -6,13 +6,18 @@
 <meta property="og:title" content="Terms of Service - Cassie">
 <meta property="og:description" content="Terms of Service for Cassie Discord bot.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://nekomi.tailef6033.ts.net/terms">
-<meta property="og:image" content="https://cdn.discordapp.com/avatars/1461183051949412384/28589706755d6dda2b6f2b6e1b79fb31.png?size=512">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
-<meta name="theme-color" content="#5865F2">
-<meta name="twitter:card" content="summary">
-<link rel="icon" type="image/png" href="https://cdn.discordapp.com/avatars/1461183051949412384/28589706755d6dda2b6f2b6e1b79fb31.png?size=64">
+<meta property="og:url" content="https://cassiethebot.com/terms">
+<meta property="og:image" content="https://cassiethebot.com/assets/cassie/social/cassie-social-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="theme-color" content="#05040C">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-180.png">
 <title>Terms of Service - Cassie</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -39,7 +44,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-s
 }
 .page-header img { width: 32px; height: 32px; border-radius: 8px; }
 .brand { font-size: 15px; font-weight: 700; color: var(--text); text-decoration: none; }
-.page-nav { margin-left: auto; display: flex; gap: 18px; font-size: 13px; }
+.page-nav { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 18px; font-size: 13px; }
 .page-nav a { color: var(--muted); text-decoration: none; }
 .page-nav a:hover, .page-nav a[aria-current="page"] { color: var(--text); }
 h1 { font-size: 28px; letter-spacing: -0.02em; margin-bottom: 6px; }
@@ -57,17 +62,23 @@ footer { border-top: 1px solid var(--border); margin-top: 48px; padding-top: 20p
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
 @media (max-width: 600px) {
   h1 { font-size: 24px; }
-  .page-nav { gap: 12px; }
+  .page-header { flex-wrap: wrap; }
+  .page-nav { width: 100%; justify-content: flex-start; gap: 6px 14px; }
 }
 </style>
+<script src="/assets/site-gate.js" defer></script>
 </head>
 <body>
 <div class="wrap">
   <header class="page-header">
-    <img src="/api/bot/avatar?redirect=1" alt="" width="32" height="32">
+    <img src="/assets/cassie/avatar/cassie-avatar-128.png" alt="" width="32" height="32">
     <a class="brand" href="/">Cassie</a>
     <nav class="page-nav" aria-label="Site">
+      <a href="/">Home</a>
       <a href="/dashboard">Dashboard</a>
+      <a href="/donate">Donate</a>
+      <a href="/supporters">Supporters</a>
+      <a href="/support">Support Server</a>
       <a href="/terms" aria-current="page">Terms</a>
       <a href="/privacy">Privacy</a>
     </nav>
@@ -163,7 +174,7 @@ footer { border-top: 1px solid var(--border); margin-top: 48px; padding-top: 20p
   <p>Violation of this policy will result in immediate and permanent ban from the Bot. Suspected CSAM will be reported to the National Center for Missing &amp; Exploited Children (NCMEC) via the CyberTipline and/or relevant law enforcement authorities, along with any identifying information available.</p>
 
   <h2>10. Reporting Violations</h2>
-  <p>If you encounter content that violates these terms &mdash; especially CSAM, child exploitation, or other illegal material &mdash; please report it immediately to the Bot operator through the <a id="report-link" href="#">support server</a> or by direct message. Reports will be reviewed promptly and appropriate action will be taken, including reporting to law enforcement where required.</p>
+  <p>If you encounter content that violates these terms &mdash; especially CSAM, child exploitation, or other illegal material &mdash; please report it immediately to the Bot operator through the <a id="report-link" href="/support">support server</a> or by direct message. Reports will be reviewed promptly and appropriate action will be taken, including reporting to law enforcement where required.</p>
 
   <h2>11. Law Enforcement Cooperation</h2>
   <p>We will cooperate with law enforcement authorities investigating illegal activity involving the Bot. This includes preserving and providing relevant data, reporting suspected CSAM to NCMEC's CyberTipline, and complying with valid legal requests. We may retain data beyond normal retention periods when reasonably necessary for an ongoing investigation.</p>
@@ -181,19 +192,9 @@ footer { border-top: 1px solid var(--border); margin-top: 48px; padding-top: 20p
   <p>We may update these Terms of Service at any time. Continued use of the Bot after changes constitutes acceptance of the new terms.</p>
 
   <h2>16. Contact</h2>
-  <p>For questions about these terms, please contact the Bot operator through the <a id="support-link" href="#">support server</a> or via direct message.</p>
+  <p>For questions about these terms, please contact the Bot operator through the <a id="support-link" href="/support">support server</a> or via direct message.</p>
   <footer>&copy; 2026 Cassie. Not affiliated with Discord.</footer>
 </div>
-<script>
-fetch('/api/invite/support')
-  .then(r => r.json())
-  .then(d => { if (d.ok) { document.getElementById('support-link').href = d.url; document.getElementById('report-link').href = d.url; } })
-  .catch(() => {});
-fetch('/api/bot/avatar').then(r=>r.json()).then(d=>{
-  if(!d.ok)return;
-  document.querySelectorAll('meta[property="og:image"]').forEach(m=>m.content=d.url);
-  document.querySelectorAll('link[rel="icon"]').forEach(l=>l.href=d.url.replace('?size=512','?size=64'));
-});
-</script>
+<script src="/reeps-egg.js" defer></script>
 </body>
 </html>
