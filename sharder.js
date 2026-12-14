@@ -1,5 +1,7 @@
 const { ShardingManager, Client, GatewayIntentBits } = require("discord.js");
 const path = require("path");
+const aiImageDetector = require("./lib/aiImageDetectorService");
+const goreDetector = require("./lib/goreDetectorService");
 require("dotenv/config");
 
 const GUILDS_PER_SHARD = 4500;
@@ -12,6 +14,9 @@ const GUILDS_PER_SHARD = 4500;
 		console.error("DISCORD_TOKEN not set in .env");
 		process.exit(1);
 	}
+
+	aiImageDetector.start();
+	goreDetector.start();
 
 	// Scout: quick one-shot to count guilds
 	const scout = new Client({ intents: [GatewayIntentBits.Guilds] });
@@ -28,6 +33,8 @@ const GUILDS_PER_SHARD = 4500;
 	const manager = new ShardingManager(path.join(__dirname, "bot.js"), {
 		token,
 		totalShards,
+		// Respawn a shard automatically if its process dies.
+		respawn: true,
 	});
 
 	// Restart confirmation memory: survives respawnAll because the manager
@@ -138,6 +145,19 @@ const GUILDS_PER_SHARD = 4500;
 				readyShardCount++;
 				fireConfirmIfReady();
 			}
+		});
+
+		// ShardingManager respawns crashed shards automatically (respawn: true).
+		shard.on("death", () => {
+			process.stdout.write(
+				`[Shard ${shard.id}/${totalShards - 1}] Died; respawning\n`,
+			);
+		});
+
+		shard.on("disconnect", () => {
+			process.stdout.write(
+				`[Shard ${shard.id}/${totalShards - 1}] Disconnected\n`,
+			);
 		});
 
 		// Fallback: if a shard fails to come back, don't leave the
