@@ -7,7 +7,7 @@ const { buildMessage } = require("../../lib/v2Reply");
 module.exports = {
 	commandId: "ed990779-570b-4aec-951d-8708af2f72c6",
 	name: "autoreply",
-	aliases: ["ar"],
+	// "ar" already belongs to antiraid and autoroles. Don't steal it.
 	description: "Reply automatically when a message matches a trigger.",
 	slash: false,
 	category: {

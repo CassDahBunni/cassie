@@ -29,6 +29,10 @@ test("text commands load, including the new local ones", () => {
 		assert.equal(client.textCommands.get(name).slash, false, `${name} must stay off the global slash list`);
 	}
 	assert.ok(client.textCommands.has("userinfo"));
+	assert.ok(
+		!(client.textCommands.get("autoreply").aliases || []).includes("ar"),
+		"autoreply must not take the ar alias from antiraid and autoroles",
+	);
 	const shopCmd = client.textCommands.get("shop");
 	for (const sub of ["list", "buy", "sell", "inventory", "use", "add", "remove"]) {
 		assert.ok(shopCmd.subcommands[sub], `shop ${sub}`);
