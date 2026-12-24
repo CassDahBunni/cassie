@@ -49,6 +49,6 @@ Queue positions stay consecutive after a removal. `c.skip` is still the skip GIF
 
 Search tries YouTube first, then SoundCloud. Some hosts (including many cloud IPs) are blocked by YouTube; a direct audio URL or a SoundCloud result still works.
 
-Spotify, Tidal, Deezer, and Apple Music links are skipped because they need a hosted catalog or API keys. Search the song name instead.
+Spotify links are read for track, album, playlist, and artist names, then matched with the same local YouTube or SoundCloud search. Spotify itself is not streamed. Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`, or `spotify.clientId` and `spotify.clientSecret` in `config.json`. Tidal, Deezer, and Apple Music links are still skipped. Search the song name instead.
 
 Each guild's queue lives on the shard that owns that guild. Queues are in memory and reset if that shard restarts. Playlists, history, DJ role, and 24/7 stay in Cassie's own database.

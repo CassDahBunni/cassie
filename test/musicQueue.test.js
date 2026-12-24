@@ -6,8 +6,15 @@ const {
 	looksLikeDirectMedia,
 	isYoutubeUrl,
 	isBlockedHostedCatalog,
+	isSpotifyUrl,
 	resolveLocalPath,
 } = require("../lib/music/resolve");
+const {
+	parseSpotifyLink,
+	searchQueryFor,
+	resolveSpotifyQueries,
+	resetSpotifyTokenCache,
+} = require("../lib/music/spotify");
 const { formatQueue } = require("../lib/music/format");
 const { parseSeek } = require("../lib/music/time");
 const { resolveFilterName, buildFilterGraph } = require("../lib/music/filters");
@@ -154,8 +161,59 @@ test("seek times, filters, local paths, and vote skip math stay local", () => {
 	assert.equal(parseSeek("nope"), null);
 	assert.equal(resolveFilterName("bass"), "bassboost");
 	assert.match(buildFilterGraph({ nightcore: true }), /asetrate/);
-	assert.equal(isBlockedHostedCatalog("https://open.spotify.com/track/abc"), true);
+	assert.equal(isSpotifyUrl("https://open.spotify.com/track/11dFghVXANMlKmJXsNCbNl"), true);
+	assert.deepEqual(parseSpotifyLink("https://open.spotify.com/intl-de/album/abc123"), {
+		type: "album",
+		id: "abc123",
+	});
+	assert.equal(searchQueryFor({ name: "Song", artists: [{ name: "Artist" }] }), "Artist - Song");
+	assert.equal(isBlockedHostedCatalog("https://open.spotify.com/track/abc"), false);
+	assert.equal(isBlockedHostedCatalog("https://www.deezer.com/track/1"), true);
 	assert.equal(resolveLocalPath("../secret.mp3"), null);
 	assert.equal(voteSkipNeeded(4, 50), 2);
 	assert.equal(playlistKey("  Road Trip "), "road trip");
+});
+
+test("spotify links resolve to search queries without streaming spotify audio", async () => {
+	const previousId = process.env.SPOTIFY_CLIENT_ID;
+	const previousSecret = process.env.SPOTIFY_CLIENT_SECRET;
+	const previousFetch = global.fetch;
+	process.env.SPOTIFY_CLIENT_ID = "test-id";
+	process.env.SPOTIFY_CLIENT_SECRET = "test-secret";
+	resetSpotifyTokenCache();
+
+	global.fetch = async (url) => {
+		const href = String(url);
+		if (href.includes("/api/token")) {
+			return {
+				ok: true,
+				json: async () => ({ access_token: "token", expires_in: 3600 }),
+			};
+		}
+		if (href.includes("/v1/tracks/")) {
+			return {
+				ok: true,
+				text: async () => JSON.stringify({
+					name: "Song",
+					artists: [{ name: "Artist" }],
+					duration_ms: 120000,
+					external_urls: { spotify: "https://open.spotify.com/track/abc" },
+				}),
+			};
+		}
+		throw new Error(`unexpected fetch ${href}`);
+	};
+
+	try {
+		const queries = await resolveSpotifyQueries("https://open.spotify.com/track/abc");
+		assert.equal(queries[0].query, "Artist - Song");
+		assert.equal(queries[0].duration, 120);
+	} finally {
+		global.fetch = previousFetch;
+		resetSpotifyTokenCache();
+		if (previousId === undefined) delete process.env.SPOTIFY_CLIENT_ID;
+		else process.env.SPOTIFY_CLIENT_ID = previousId;
+		if (previousSecret === undefined) delete process.env.SPOTIFY_CLIENT_SECRET;
+		else process.env.SPOTIFY_CLIENT_SECRET = previousSecret;
+	}
 });

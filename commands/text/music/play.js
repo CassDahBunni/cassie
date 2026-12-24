@@ -8,7 +8,7 @@ module.exports = {
 	commandId: "233b56c1-65cf-44a8-92d3-f9512534d4a5",
 	name: "play",
 	parent: "music",
-	description: "Join your voice channel and play a search, URL, attachment, or local file.",
+	description: "Join your voice channel and play a search, URL, Spotify link, attachment, or local file.",
 	usage: "music play <song or url>",
 	slash: false,
 	dmUse: false,
