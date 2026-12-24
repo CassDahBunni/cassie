@@ -1,3 +1,5 @@
+const { PermissionsBitField } = require("discord.js");
+
 module.exports = {
 	commandId: "a96c2a50-a371-4cf9-9e12-f3d1bd5048c9",
 	name: "music",
@@ -13,4 +15,9 @@ module.exports = {
 		description: "Fun commands, actions, and entertainment.",
 		order: 40,
 	},
+	requiredBotPermissions: [
+		PermissionsBitField.Flags.SendMessages,
+		PermissionsBitField.Flags.ReadMessageHistory,
+		PermissionsBitField.Flags.EmbedLinks,
+	],
 };

@@ -6,7 +6,7 @@ module.exports = {
 	commandId: "ce94e719-ed97-429c-9d7f-c0d42c277050",
 	name: "upcoming",
 	parent: "music",
-	aliases: ["nextuplist"],
+	aliases: ["upnext"],
 	description: "Show only the songs waiting after the current one.",
 	usage: "music upcoming",
 	slash: false,

@@ -14,7 +14,7 @@ module.exports = {
 		const session = await requireSession(message, { control: true, dj: true });
 		if (session.error) return replyError(message, session.error);
 		const result = session.player.queue.move(args[0], args[1]);
-		if (result.error) return replyError(message, "Give two queue positions, like \`music move 4 1\`.");
+		if (result.error) return replyError(message, "Give two queue positions, like `music move 4 1`.");
 		return replyOk(message, `Moved **${result.track.title}** to position **${result.to}**.`);
 	},
 };

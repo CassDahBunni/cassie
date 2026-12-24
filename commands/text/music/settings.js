@@ -13,7 +13,10 @@ module.exports = {
 	dmUse: false,
 
 	async execute(message, args) {
-		if (!message.guild) return replyError(message, "Music commands only work in a server.");
+		if (!message.guild) {
+			return replyError(message, "Music commands only work in a server.");
+		}
+
 		const prisma = message.client.db.prisma;
 		const settings = await getSettings(prisma, message.guild.id);
 		if (!args.length) {
@@ -28,21 +31,33 @@ module.exports = {
 				`Announce: **${settings.announce ? "on" : "off"}**`,
 			].join("\n"));
 		}
+
 		if (!message.member.permissions.has(PermissionsBitField.Flags.ManageGuild)) {
 			return replyError(message, "You need Manage Server to change music settings.");
 		}
+
 		const patch = {};
 		for (let i = 0; i < args.length; i++) {
 			const key = args[i].toLowerCase();
 			const value = (args[i + 1] || "").toLowerCase();
 			if (key === "voteskip") patch.voteSkip = value !== "off";
-			if (key === "percent") patch.voteSkipPercent = Math.min(100, Math.max(1, Number(value) || 50));
-			if (key === "maxlength") patch.maxTrackSeconds = value === "off" ? null : Number(value) || null;
+			if (key === "percent") {
+				patch.voteSkipPercent = Math.min(100, Math.max(1, Number(value) || 50));
+			}
+			if (key === "maxlength") {
+				patch.maxTrackSeconds = value === "off" ? null : Number(value) || null;
+			}
 			if (key === "announce") patch.announce = value !== "off";
 			if (key === "autoplay") patch.autoplay = value !== "off";
-			if (key === "volume") patch.defaultVolume = Math.min(100, Math.max(0, Number(value) || 80));
+			if (key === "volume") {
+				patch.defaultVolume = Math.min(100, Math.max(0, Number(value) || 80));
+			}
 		}
+
 		const next = await updateSettings(prisma, message.guild.id, patch);
-		return replyOk(message, `Updated music settings. Vote skip is **${next.voteSkip ? "on" : "off"}**.`);
+		return replyOk(
+			message,
+			`Updated music settings. Vote skip is **${next.voteSkip ? "on" : "off"}**.`,
+		);
 	},
 };

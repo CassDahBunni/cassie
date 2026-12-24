@@ -23,7 +23,10 @@ module.exports = {
 
 		const raw = (args[0] || "").toLowerCase();
 		if (!raw) {
-			return reply(message, `Loop is currently **${session.player.loop}**. Use \`off\`, \`track\`, or \`queue\`.`);
+			return reply(
+				message,
+				`Loop is currently **${session.player.loop}**. Use \`off\`, \`track\`, or \`queue\`.`,
+			);
 		}
 
 		const mode = raw === "song" || raw === "one" ? "track" : raw === "all" ? "queue" : raw;

@@ -15,7 +15,7 @@ module.exports = {
 		const session = await requireSession(message, { control: true });
 		if (session.error) return replyError(message, session.error);
 		if (!session.settings.voteSkip) {
-			return replyError(message, "Vote skip is turned off in this server. Use \`music skip\` if you are the DJ.");
+			return replyError(message, "Vote skip is turned off in this server. Use `music skip` if you are the DJ.");
 		}
 		if (!session.player.queue.current) return replyError(message, "Nothing is playing.");
 		session.player.votes.add(message.author.id);

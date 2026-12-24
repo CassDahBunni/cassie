@@ -16,7 +16,7 @@ module.exports = {
 		if (session.error) return replyError(message, session.error);
 		const position = Number(args[0]);
 		const result = await session.player.skipTo(position);
-		if (result.error) return replyError(message, "Give a queue position from \`music queue\`.");
+		if (result.error) return replyError(message, "Give a queue position from `music queue`.");
 		return replyOk(message, `Skipped to **${result.current.title}**.`);
 	},
 };

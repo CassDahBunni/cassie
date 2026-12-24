@@ -16,7 +16,7 @@ module.exports = {
 		const session = await requireSession(message, { control: true, dj: true });
 		if (session.error) return replyError(message, session.error);
 		const delta = args.length ? parseSeek(args.join("")) : 10;
-		if (delta == null) return replyError(message, "Give a time like \`10\` or \`30s\`.");
+		if (delta == null) return replyError(message, "Give a time like `10` or `30s`.");
 		const result = await session.player.seekTo(Math.max(0, session.player.elapsedSeconds() - delta));
 		if (result.error) return replyError(message, "Nothing is playing.");
 		return replyOk(message, `Rewound to **${formatDuration(result.seconds)}**.`);

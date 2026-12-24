@@ -14,10 +14,12 @@ module.exports = {
 	async execute(message, args) {
 		const session = await requireSession(message, { control: true, dj: true });
 		if (session.error) return replyError(message, session.error);
+
 		const raw = (args[0] || "").toLowerCase();
 		if (raw === "on") session.player.autoplay = true;
 		else if (raw === "off") session.player.autoplay = false;
 		else session.player.autoplay = !session.player.autoplay;
+
 		return replyOk(message, `Autoplay is **${session.player.autoplay ? "on" : "off"}**.`);
 	},
 };

@@ -15,7 +15,7 @@ module.exports = {
 		if (session.error) return replyError(message, session.error);
 		const kind = (args[0] || "title").toLowerCase();
 		if (!["title", "duration", "requester"].includes(kind)) {
-			return replyError(message, "Sort by \`title\`, \`duration\`, or \`requester\`.");
+			return replyError(message, "Sort by `title`, `duration`, or `requester`.");
 		}
 		session.player.queue.sort(kind);
 		return replyOk(message, `Sorted the queue by **${kind}**.`);

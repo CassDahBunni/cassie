@@ -13,21 +13,35 @@ module.exports = {
 	requiredUserPermissions: [PermissionsBitField.Flags.ManageGuild],
 
 	async execute(message, args) {
-		if (!message.guild) return replyError(message, "Music commands only work in a server.");
+		if (!message.guild) {
+			return replyError(message, "Music commands only work in a server.");
+		}
+
 		const prisma = message.client.db.prisma;
 		if (!args[0]) {
 			const settings = await getSettings(prisma, message.guild.id);
-			return reply(message, settings.djRoleId
-				? `DJ role is <@&${settings.djRoleId}>.`
-				: "No DJ role is set. Anyone in the voice channel can control music.");
+			return reply(
+				message,
+				settings.djRoleId
+					? `DJ role is <@&${settings.djRoleId}>.`
+					: "No DJ role is set. Anyone in the voice channel can control music.",
+			);
 		}
+
 		if (["off", "clear", "none"].includes(args[0].toLowerCase())) {
 			await updateSettings(prisma, message.guild.id, { djRoleId: null });
 			return replyOk(message, "DJ role cleared. Everyone in voice can control music again.");
 		}
+
 		const role = message.mentions.roles.first() || message.guild.roles.cache.get(args[0]);
-		if (!role) return replyError(message, "Mention a role, or use \`music dj off\`.");
+		if (!role) {
+			return replyError(message, "Mention a role, or use `music dj off`.");
+		}
+
 		await updateSettings(prisma, message.guild.id, { djRoleId: role.id });
-		return replyOk(message, `DJ role set to ${role}. Managers and the song requester can still control playback.`);
+		return replyOk(
+			message,
+			`DJ role set to ${role}. Managers and the song requester can still control playback.`,
+		);
 	},
 };
