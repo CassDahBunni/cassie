@@ -7,10 +7,11 @@ module.exports = {
 	parent: "music",
 	description: "Pause the current song.",
 	usage: "music pause",
+	slash: false,
 	dmUse: false,
 
 	async execute(message) {
-		const session = await requireSession(message, { control: true });
+		const session = await requireSession(message, { control: true, dj: true });
 		if (session.error) return replyError(message, session.error);
 		const result = session.player.pause();
 		if (result.error === "already_paused") {

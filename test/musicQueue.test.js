@@ -1,8 +1,18 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { MusicQueue } = require("../lib/music/queue");
-const { isHttpUrl, looksLikeDirectMedia, isYoutubeUrl } = require("../lib/music/resolve");
+const {
+	isHttpUrl,
+	looksLikeDirectMedia,
+	isYoutubeUrl,
+	isBlockedHostedCatalog,
+	resolveLocalPath,
+} = require("../lib/music/resolve");
 const { formatQueue } = require("../lib/music/format");
+const { parseSeek } = require("../lib/music/time");
+const { resolveFilterName, buildFilterGraph } = require("../lib/music/filters");
+const { voteSkipNeeded } = require("../lib/music/player");
+const { playlistKey } = require("../lib/music/settings");
 const reloadTextCommands = require("../startup-lib/reloadTextcommands");
 
 function track(title) {
@@ -95,9 +105,57 @@ test("music commands load under the music router", () => {
 		"shuffle",
 		"loop",
 		"volume",
+		"search",
+		"insert",
+		"previous",
+		"skipto",
+		"voteskip",
+		"seek",
+		"forward",
+		"backward",
+		"autoplay",
+		"stay",
+		"dj",
+		"filter",
+		"playlist",
+		"lyrics",
+		"history",
+		"settings",
 	]) {
 		assert.ok(music.subcommands[sub], `music ${sub}`);
 	}
+	assert.ok(music.subcommands.playlist.subcommands.load, "music playlist load");
+	assert.equal(music.slash, false);
 	assert.ok(client.textCommands.has("skip"), "action skip gif must stay top-level");
 	assert.equal(client.textCommands.get("skip").category.name, "Actions");
+	assert.ok(client.textCommands.has("lyrics"), "existing lyrics command stays top-level");
+});
+
+test("queue can insert, move, reverse, and remember history", () => {
+	const queue = new MusicQueue();
+	queue.current = track("now");
+	queue.enqueue(track("a"));
+	queue.enqueue(track("b"));
+	queue.insertNext(track("next"));
+	assert.equal(queue.tracks[0].title, "next");
+	queue.move(1, 3);
+	assert.equal(queue.tracks[2].title, "next");
+	queue.reverse();
+	assert.equal(queue.tracks[0].title, "next");
+	const previous = queue.previous();
+	assert.equal(previous.error, "no_history");
+	queue.advance({ skipped: true });
+	assert.equal(queue.previous().current.title, "now");
+});
+
+test("seek times, filters, local paths, and vote skip math stay local", () => {
+	assert.equal(parseSeek("1:30"), 90);
+	assert.equal(parseSeek("2m5s"), 125);
+	assert.equal(parseSeek("nope"), null);
+	assert.equal(resolveFilterName("bass"), "bassboost");
+	assert.match(buildFilterGraph({ nightcore: true }), /asetrate/);
+	assert.equal(isBlockedHostedCatalog("https://open.spotify.com/track/abc"), true);
+	assert.equal(resolveLocalPath("../secret.mp3"), null);
+	assert.equal(voteSkipNeeded(4, 50), 2);
+	assert.equal(playlistKey("  Road Trip "), "road trip");
 });

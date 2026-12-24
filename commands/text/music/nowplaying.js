@@ -9,6 +9,7 @@ module.exports = {
 	aliases: ["np"],
 	description: "Show the song that is playing right now.",
 	usage: "music nowplaying",
+	slash: false,
 	dmUse: false,
 
 	async execute(message) {

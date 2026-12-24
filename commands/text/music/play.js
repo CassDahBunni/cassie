@@ -1,6 +1,6 @@
 const { PermissionsBitField } = require("discord.js");
 const { ArgsBuilder } = require("../../../lib/argsBuilder");
-const { requireSession, resolveTrack } = require("../../../lib/music/player");
+const { requireSession, resolveTracks } = require("../../../lib/music/player");
 const { reply, replyError, replyOk } = require("../../../lib/music/ui");
 const { trackLine } = require("../../../lib/music/format");
 
@@ -8,12 +8,12 @@ module.exports = {
 	commandId: "233b56c1-65cf-44a8-92d3-f9512534d4a5",
 	name: "play",
 	parent: "music",
-	description: "Join your voice channel and play a search or URL.",
+	description: "Join your voice channel and play a search, URL, attachment, or local file.",
 	usage: "music play <song or url>",
+	slash: false,
 	dmUse: false,
 	args: ArgsBuilder.create().string("query", {
-		required: true,
-		description: "Song name, or a YouTube / SoundCloud / audio URL",
+		description: "Song name, URL, local file, or attach audio",
 	}),
 	requiredBotPermissions: [
 		PermissionsBitField.Flags.SendMessages,
@@ -23,20 +23,22 @@ module.exports = {
 
 	async execute(message, args) {
 		const query = args.join(" ").trim();
-		if (!query) {
-			return replyError(message, "Give a song name or a URL. Example: `music play never gonna give you up`");
+		if (!query && !message.attachments?.size) {
+			return replyError(message, "Give a song name, a URL, a local file, or attach audio. Example: `music play never gonna give you up`");
 		}
 
 		const session = await requireSession(message, { join: true });
 		if (session.error) return replyError(message, session.error);
 
-		await reply(message, `Looking up **${query.slice(0, 150)}**…`);
+		await reply(message, query
+			? `Looking through the burrow for **${query.slice(0, 150)}**…`
+			: "Checking that attachment…");
 
-		let track;
+		let tracks;
 		try {
-			track = await resolveTrack(query, message.author.id);
+			tracks = await resolveTracks(query, message.author.id, { message });
 		} catch (err) {
-			if (err.code === "not_found") {
+			if (err.code === "not_found" || err.code === "empty") {
 				return replyError(
 					message,
 					err.detail || "Search found nothing. Try a different name or a direct link.",
@@ -48,16 +50,23 @@ module.exports = {
 			);
 		}
 
-		const result = await session.player.enqueueAndMaybeStart(track);
+		const result = await session.player.enqueueMany(tracks);
 		if (result.error === "full") {
 			return replyError(message, "The queue is full (100 songs). Remove something first.");
 		}
-		if (result.started) {
-			return replyOk(message, `Playing ${trackLine(track)}`);
+		if (!result.results.length) {
+			return replyError(message, "Those tracks are longer than this server allows.");
+		}
+		const first = result.results[0];
+		if (result.results.length > 1) {
+			return replyOk(message, `Queued **${result.results.length}** tracks. First up: ${trackLine(first.track)}`);
+		}
+		if (first.started) {
+			return replyOk(message, `Playing ${trackLine(first.track)}`);
 		}
 		return replyOk(
 			message,
-			`Queued ${trackLine(track)} at position **${result.position}**.`,
+			`Queued ${trackLine(first.track)} at position **${first.position}**.`,
 		);
 	},
 };

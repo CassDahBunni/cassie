@@ -9,6 +9,7 @@ module.exports = {
 	aliases: ["list", "q"],
 	description: "Show the current song and upcoming queue.",
 	usage: "music queue",
+	slash: false,
 	dmUse: false,
 
 	async execute(message) {

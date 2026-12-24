@@ -7,8 +7,9 @@ module.exports = {
 	name: "remove",
 	parent: "music",
 	aliases: ["rm"],
-	description: "Remove a song from the queue by its position.",
-	usage: "music remove <position>",
+	description: "Remove a song from the queue by position, last, range, user, or duplicates.",
+	usage: "music remove <position|last|duplicates|@user|start-end>",
+	slash: false,
 	dmUse: false,
 	args: ArgsBuilder.create().integer("position", {
 		required: true,
@@ -16,16 +17,41 @@ module.exports = {
 	}),
 
 	async execute(message, args) {
-		const session = await requireSession(message, { control: true });
+		const session = await requireSession(message, { control: true, dj: true });
 		if (session.error) return replyError(message, session.error);
 
-		const raw = args[0];
+		const queue = session.player.queue;
+		const raw = (args[0] || "").toLowerCase();
+		if (!raw) {
+			return replyError(message, "Give a queue position, like `music remove 2`.");
+		}
+		if (raw === "last") {
+			const last = queue.removeLast();
+			if (last.error) return replyError(message, "The queue is empty.");
+			return replyOk(message, `Removed **${last.removed.title}**.`);
+		}
+		if (raw === "duplicates" || raw === "dupes") {
+			const dupes = queue.removeDuplicates();
+			return replyOk(message, `Removed **${dupes.removed}** duplicate song${dupes.removed === 1 ? "" : "s"}.`);
+		}
+		const userId = message.mentions.users.first()?.id || (/^\d{16,}$/.test(raw) ? raw : null);
+		if (userId && !/^\d+$/.test(raw) || message.mentions.users.size) {
+			const gone = queue.removeUser(message.mentions.users.first()?.id || userId);
+			return replyOk(message, `Removed **${gone.removed.length}** song${gone.removed.length === 1 ? "" : "s"} requested by that bunny.`);
+		}
+		const range = raw.match(/^(\d+)-(\d+)$/);
+		if (range) {
+			const span = queue.removeRange(range[1], range[2]);
+			if (span.error) return replyError(message, "Give a valid range from the queue.");
+			return replyOk(message, `Removed **${span.removed.length}** songs.`);
+		}
+
 		const position = Number(raw);
-		if (!raw || !Number.isInteger(position)) {
+		if (!Number.isInteger(position)) {
 			return replyError(message, "Give a queue position, like `music remove 2`.");
 		}
 
-		const result = session.player.queue.remove(position);
+		const result = queue.remove(position);
 		if (result.error === "bad_position") {
 			if (!result.length) {
 				return replyError(message, "The queue is empty, so there is nothing to remove.");

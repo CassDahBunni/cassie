@@ -3964,3 +3964,42 @@ model EconAiSession {
 
   @@index([userId])
 }
+
+model MusicGuildConfig {
+  guildId          String  @id
+  djRoleId         String?
+  stay247          Boolean @default(false)
+  autoplay         Boolean @default(false)
+  voteSkip         Boolean @default(true)
+  voteSkipPercent  Int     @default(50)
+  defaultVolume    Int     @default(80)
+  maxTrackSeconds  Int?
+  announce         Boolean @default(true)
+}
+
+model MusicPlaylist {
+  id        String   @id @default(cuid())
+  guildId   String
+  ownerId   String
+  name      String
+  nameKey   String
+  tracks    Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([guildId, ownerId, nameKey])
+  @@index([guildId, ownerId])
+}
+
+model MusicHistory {
+  id         String   @id @default(cuid())
+  guildId    String
+  userId     String
+  title      String
+  webpageUrl String
+  duration   Int?
+  playedAt   DateTime @default(now())
+
+  @@index([guildId, playedAt])
+  @@index([userId, playedAt])
+}

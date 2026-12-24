@@ -11,13 +11,14 @@ module.exports = {
 	aliases: ["repeat"],
 	description: "Loop the current track, the whole queue, or turn looping off.",
 	usage: "music loop [off|track|queue]",
+	slash: false,
 	dmUse: false,
 	args: ArgsBuilder.create().string("mode", {
 		description: "off, track, or queue",
 	}),
 
 	async execute(message, args) {
-		const session = await requireSession(message, { control: true });
+		const session = await requireSession(message, { control: true, dj: true });
 		if (session.error) return replyError(message, session.error);
 
 		const raw = (args[0] || "").toLowerCase();

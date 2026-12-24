@@ -9,13 +9,14 @@ module.exports = {
 	aliases: ["vol"],
 	description: "Show or set playback volume from 0 to 100.",
 	usage: "music volume [0-100]",
+	slash: false,
 	dmUse: false,
 	args: ArgsBuilder.create().integer("level", {
 		description: "Volume from 0 to 100",
 	}),
 
 	async execute(message, args) {
-		const session = await requireSession(message, { control: true });
+		const session = await requireSession(message, { control: true, dj: true });
 		if (session.error) return replyError(message, session.error);
 
 		if (!args[0]) {

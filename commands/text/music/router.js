@@ -4,6 +4,7 @@ module.exports = {
 	aliases: ["m", "play"],
 	description: "Play music in your voice channel, with a per-server queue.",
 	usage: "music [play] <song or url>",
+	slash: false,
 	dmUse: false,
 	defaultSubcommand: "play",
 	category: {

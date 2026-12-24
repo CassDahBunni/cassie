@@ -7,10 +7,11 @@ module.exports = {
 	parent: "music",
 	description: "Shuffle the upcoming songs. The current song stays put.",
 	usage: "music shuffle",
+	slash: false,
 	dmUse: false,
 
 	async execute(message) {
-		const session = await requireSession(message, { control: true });
+		const session = await requireSession(message, { control: true, dj: true });
 		if (session.error) return replyError(message, session.error);
 		if (session.player.queue.size < 2) {
 			return replyError(message, "Need at least two queued songs to shuffle.");

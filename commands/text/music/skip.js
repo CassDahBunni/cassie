@@ -8,10 +8,11 @@ module.exports = {
 	aliases: ["next"],
 	description: "Skip the current song.",
 	usage: "music skip",
+	slash: false,
 	dmUse: false,
 
 	async execute(message) {
-		const session = await requireSession(message, { control: true });
+		const session = await requireSession(message, { control: true, dj: true });
 		if (session.error) return replyError(message, session.error);
 		const result = session.player.skip();
 		if (result.error) return replyError(message, "Nothing is playing.");

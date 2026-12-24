@@ -7,10 +7,11 @@ module.exports = {
 	parent: "music",
 	description: "Clear upcoming songs and keep the current one playing.",
 	usage: "music clear",
+	slash: false,
 	dmUse: false,
 
 	async execute(message) {
-		const session = await requireSession(message, { control: true });
+		const session = await requireSession(message, { control: true, dj: true });
 		if (session.error) return replyError(message, session.error);
 		const count = session.player.queue.clear();
 		if (!count) return replyError(message, "The queue is already empty.");

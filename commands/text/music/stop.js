@@ -8,10 +8,11 @@ module.exports = {
 	aliases: ["leave", "disconnect"],
 	description: "Stop playback, clear the queue, and leave the voice channel.",
 	usage: "music stop",
+	slash: false,
 	dmUse: false,
 
 	async execute(message) {
-		const session = await requireSession(message, { control: true });
+		const session = await requireSession(message, { control: true, dj: true });
 		if (session.error) return replyError(message, session.error);
 		session.player.stopAndLeave();
 		return replyOk(message, "Stopped playback and left the voice channel.");
